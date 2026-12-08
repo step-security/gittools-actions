@@ -1,0 +1,12 @@
+{
+  "$comment": "Managed automatically when syncing with upstream. Do not edit by hand.",
+  "schema_version": 1,
+  "onboarding_type": "copied",
+  "action_type": "node",
+  "upstream": {
+    "repository": "GitTools/actions",
+    "synced_tag": "v4.7.0",
+    "synced_commit": "7417b1089e2c7de93510f1901d656ddf60bb024f",
+    "archived": false
+  }
+}
