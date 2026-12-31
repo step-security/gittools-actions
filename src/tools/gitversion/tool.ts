@@ -20,7 +20,22 @@ export class GitVersionTool extends DotnetTool {
     }
 
     get versionRange(): string | null {
-        return '>=6.2.0 <7.0.0'
+        return '>=7.0.0 <7.1.0'
+    }
+
+    protected override satisfiesVersionRange(version: string, includePrerelease: boolean): boolean {
+        // Compare the release version so previews follow the same version boundaries as stable releases.
+        const releaseVersion = includePrerelease ? version.split('-', 1)[0] : version
+        return super.satisfiesVersionRange(releaseVersion, includePrerelease)
+    }
+
+    protected get installFramework(): string {
+        return 'net10.0'
+    }
+
+    override disableTelemetry(): void {
+        super.disableTelemetry()
+        this.buildAgent.setVariable('GITVERSION_TELEMETRY_OPTOUT', 'true')
     }
 
     get settingsProvider(): IGitVersionSettingsProvider {
@@ -33,6 +48,7 @@ export class GitVersionTool extends DotnetTool {
 
         await this.checkShallowClone(settings, workDir)
 
+        await fs.mkdir(this.buildAgent.tempDir, { recursive: true })
         const outputFile = path.join(this.buildAgent.tempDir, `gitversion-${crypto.randomUUID()}.json`)
         this.buildAgent.debug(`Writing GitVersion variables to file: ${outputFile}`)
         const args = await this.getExecuteArguments(workDir, settings, outputFile)
@@ -58,10 +74,7 @@ export class GitVersionTool extends DotnetTool {
         for (const property of keysOf(output)) {
             const name = this.toCamelCase(property)
             try {
-                let value = output[property]?.toString()
-                if (value === '0') {
-                    value = '0'
-                }
+                const value = output[property]?.toString() ?? ''
                 this.buildAgent.setOutput(name, value)
                 this.buildAgent.setOutput(`GitVersion_${property}`, value)
                 this.buildAgent.setVariable(name, value)
@@ -91,12 +104,12 @@ export class GitVersionTool extends DotnetTool {
         const builder = new ArgumentsBuilder().addArgument(workDir)
 
         if (outputFile) {
-            builder.addArgument('/output').addArgument('file').addArgument('/outputfile').addArgument(outputFile)
+            builder.addArgument('--output').addArgument('file').addArgument('--output-file').addArgument(outputFile)
         } else {
-            builder.addArgument('/output').addArgument('json')
+            builder.addArgument('--output').addArgument('json')
         }
 
-        builder.addArgument('/l').addArgument('console')
+        builder.addArgument('--log-file').addArgument('console')
 
         const {
             disableCache,
@@ -112,33 +125,36 @@ export class GitVersionTool extends DotnetTool {
         } = options
 
         if (disableCache) {
-            builder.addArgument('/nocache')
+            builder.addArgument('--no-cache')
         }
 
         if (disableNormalization) {
-            builder.addArgument('/nonormalize')
+            builder.addArgument('--no-normalize')
         }
 
         if (configFilePath) {
             if (await this.isValidInputFile(workDir, configFilePath)) {
-                builder.addArgument('/config').addArgument(configFilePath)
+                builder.addArgument('--config').addArgument(configFilePath)
             } else {
                 throw new Error(`GitVersion configuration file not found at ${configFilePath}`)
             }
         }
 
         if (overrideConfig) {
-            const overrideConfigPattern = /^[A-Za-z0-9]+(?:-[A-Za-z]+)*=[^\r\n]+$/
-            for (let config of overrideConfig) {
-                config = config.trim()
-                if (overrideConfigPattern.exec(config)) {
-                    builder.addArgument('/overrideconfig').addArgument(config)
+            for (const [index, entry] of overrideConfig.entries()) {
+                const config = entry.trim()
+                if (!/^[^\s=]+=[^\r\n]*$/.test(config)) {
+                    throw new Error(
+                        `Invalid overrideConfig entry at position ${index + 1}. Expected key=value with no whitespace in the key or line breaks in the value.`
+                    )
                 }
+                // GitVersion validates the public path and value for the selected configuration layout.
+                builder.addArgument('--override-config').addArgument(config)
             }
         }
 
         if (updateAssemblyInfo) {
-            builder.addArgument('/updateassemblyinfo')
+            builder.addArgument('--update-assembly-info')
 
             // You can specify 'updateAssemblyInfo' without 'updateAssemblyInfoFilename'.
             if (updateAssemblyInfoFilename) {
@@ -151,15 +167,15 @@ export class GitVersionTool extends DotnetTool {
         }
 
         if (updateProjectFiles) {
-            builder.addArgument('/updateprojectfiles')
+            builder.addArgument('--update-project-files')
         }
 
         if (updateWixVersionFile) {
-            builder.addArgument('/updatewixversionfile')
+            builder.addArgument('--update-wix-version-file')
         }
 
         if (verbosity) {
-            builder.addArgument('/verbosity').addArgument(verbosity)
+            builder.addArgument('--verbosity').addArgument(verbosity)
         }
 
         return builder.build()
@@ -168,13 +184,14 @@ export class GitVersionTool extends DotnetTool {
     protected getCommandArguments(workDir: string, options: CommandSettings): string[] {
         const builder = new ArgumentsBuilder().addArgument(workDir)
 
-        if (options.arguments) {
-            builder.addArguments(ArgumentsBuilder.parseArgumentString(options.arguments))
+        const commandArguments = ArgumentsBuilder.parseArgumentString(options.arguments || '')
+        // Configuration validation rejects calculation/logging options, including the action's default verbosity.
+        const isConfigValidation = commandArguments[0] === 'config' && commandArguments[1] === 'validate'
+        if (options.verbosity && !isConfigValidation) {
+            builder.addArgument('--verbosity').addArgument(options.verbosity)
         }
 
-        if (options.verbosity) {
-            builder.addArgument('/verbosity').addArgument(options.verbosity)
-        }
+        builder.addArguments(commandArguments)
 
         return builder.build()
     }

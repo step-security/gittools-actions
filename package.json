@@ -20,12 +20,9 @@
     "format:fix": "prettier --write \"src/**/*.ts\"",
     "mdlint:check": "markdownlint **/*.md",
     "mdlint:fix": "markdownlint --fix **/*.md",
-
     "build:tools": "vite build --config src/tools/vite.config.mts",
     "build:agent:github": "vite build --config src/agents/vite.config.mts --mode github",
-
     "run:github:gitversion": "node dist/tools/cli.mjs --tool gitversion --agent github",
-
     "test:ci": "vitest --run src/__tests__ --config src/__tests__/vitest.config.ts",
     "test:tools": "vitest --run src/__tests__/tools --config src/__tests__/vitest.config.ts"
   },
@@ -33,6 +30,7 @@
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^5.10.0",
     "@types/node": "^26.4.0",
+    "@types/proper-lockfile": "4.1.4",
     "@types/semver": "^7.8.0",
     "@vitest/eslint-plugin": "^1.6.27",
     "eslint": "^10.9.1",
@@ -52,10 +50,17 @@
   "dependencies": {
     "@actions/core": "^2.0.1",
     "axios": "^1.20.0",
+    "detect-libc": "2.1.2",
+    "proper-lockfile": "4.1.2",
     "semver": "7.8.5"
   },
   "lint-staged": {
-    "*.ts": ["eslint --fix", "prettier --write"],
-    "*.md": ["markdownlint --fix"]
+    "*.ts": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.md": [
+      "markdownlint --fix"
+    ]
   }
 }

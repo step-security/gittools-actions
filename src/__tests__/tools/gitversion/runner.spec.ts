@@ -1,22 +1,23 @@
 import * as path from 'node:path'
-import * as fs from 'node:fs'
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { simpleGit } from 'simple-git'
 
 import { type IBuildAgent } from '@agents/common'
-import { Runner } from '@tools/gitversion'
+import { GitVersionTool, Runner } from '@tools/gitversion'
 import { BuildAgent as AzurePipelinesAgent } from '@agents/azure'
 import { BuildAgent as LocalBuildAgent } from '@agents/local'
 import { BuildAgent as GitHubActionsAgent } from '@agents/github'
-import { getEnv, getLatestVersion, isAzurePipelinesAgent, isGitHubActionsAgent, resetEnv, setEnv, setInputs } from '../common/utils'
+import { getEnv, getLatestVersion, expectToolSetup, isAzurePipelinesAgent, isGitHubActionsAgent, resetEnv, setEnv, setInputs } from '../common/utils'
+
+afterEach(() => vi.restoreAllMocks())
 
 describe('GitVersion Runner', () => {
     const baseDir = path.resolve(__dirname, '../../../../.test')
 
     const toolPathVariable = 'GITVERSION_PATH'
     const toolName = 'dotnet-gitversion'
-    const versionSpec = '6.8.x'
+    const versionSpec = '7.0.x'
 
     function testOnAgent(agent: IBuildAgent): void {
         let version: string
@@ -24,8 +25,7 @@ describe('GitVersion Runner', () => {
         let runner: Runner
 
         beforeAll(async () => {
-            version = await getLatestVersion('GitVersion.Tool', versionSpec)
-            toolPath = path.resolve(baseDir, 'tools', 'GitVersion.Tool', version)
+            version = await getLatestVersion('GitVersion.Tool', versionSpec, true)
             runner = new Runner(agent)
         })
 
@@ -34,21 +34,22 @@ describe('GitVersion Runner', () => {
             setEnv(agent.sourceDirVariable, path.resolve(baseDir))
             setEnv(agent.tempDirVariable, path.resolve(baseDir, 'temp'))
             setEnv(agent.cacheDirVariable, path.resolve(baseDir, 'tools'))
+            toolPath = agent.getToolCachePath('GitVersion.Tool', version)
         })
 
         afterEach(() => {
             resetEnv(agent, toolPathVariable)
-            vi.restoreAllMocks()
         })
 
         afterAll(() => {
             resetEnv(agent, '')
         })
 
-        it.sequential('should run setup GitVersion', async () => {
+        it('should run setup GitVersion', { concurrent: false }, async () => {
             setInputs({
-                versionSpec: versionSpec,
-                includePrerelease: false,
+                versionSpec: version,
+                includePrerelease: true,
+                nugetConfigPath: path.resolve('nuget.config'),
                 ignoreFailedSources: false,
                 preferLatestVersion: true
             })
@@ -56,21 +57,10 @@ describe('GitVersion Runner', () => {
             const result = await runner.run('setup')
 
             expect(result.code).toBe(0)
-            expect(result.error).toBeUndefined()
-            expect(result.stdout).toBeUndefined()
-            expect(result.stderr).toBeUndefined()
-
-            expect(fs.existsSync(path.resolve(baseDir))).toBe(true)
-            expect(fs.existsSync(path.resolve(baseDir, 'tools'))).toBe(true)
-            expect(fs.existsSync(toolPath)).toBe(true)
-
-            expect(getEnv(toolPathVariable)).toBe(toolPath)
-
-            const foundToolPath = await agent.which(toolName, true)
-            expect(foundToolPath).contain(toolPath)
+            await expectToolSetup(result, agent, { baseDir, toolPath, toolPathVariable, toolName })
         })
 
-        it.sequential('should execute GitVersion', async () => {
+        it('should execute GitVersion', { concurrent: false }, async () => {
             setEnv(toolPathVariable, toolPath)
 
             const result = await runner.run('execute')
@@ -89,7 +79,7 @@ describe('GitVersion Runner', () => {
             expect(getEnv('patch')).toBeDefined()
         })
 
-        it.sequential('should execute GitVersion with build number update', async () => {
+        it('should execute GitVersion with build number update', { concurrent: false }, async () => {
             setEnv(toolPathVariable, toolPath)
             setInputs({
                 buildNumberFormat: 'v${GitVersion_SemVer}'
@@ -114,11 +104,11 @@ describe('GitVersion Runner', () => {
             expect(updateBuildNumberSpy).toHaveBeenCalledWith('v1.2.3')
         })
 
-        it.sequential('should output Sha variable', async () => {
+        it('should output Sha variable', { concurrent: false }, async () => {
             setEnv(toolPathVariable, toolPath)
 
             setInputs({
-                arguments: '/showvariable Sha'
+                arguments: '--show-variable Sha'
             })
 
             const shaHash = await simpleGit().revparse(['HEAD'])
@@ -130,11 +120,11 @@ describe('GitVersion Runner', () => {
             expect(result.stdout).toContain(shaHash)
         })
 
-        it.sequential('should output formatted version', async () => {
+        it('should output formatted version', { concurrent: false }, async () => {
             setEnv(toolPathVariable, toolPath)
 
             setInputs({
-                arguments: '/format {Sha}'
+                arguments: '--format {Sha}'
             })
 
             const shaHash = await simpleGit().revparse(['HEAD'])
@@ -146,7 +136,7 @@ describe('GitVersion Runner', () => {
             expect(result.stdout).toContain(shaHash)
         })
 
-        it.sequential('git version output extractor with no {} in branch name should return valid output', () => {
+        it('git version output extractor with no {} in branch name should return valid output', { concurrent: false }, () => {
             setEnv(toolPathVariable, toolPath)
 
             const gitVersionFixture = createGitVersionFixture({
@@ -167,7 +157,7 @@ describe('GitVersion Runner', () => {
             expect(result).toEqual(gitVersionFixture.expected)
         })
 
-        it.sequential('git version output extractor with {} in branch name should return valid output', () => {
+        it('git version output extractor with {} in branch name should return valid output', { concurrent: false }, () => {
             setEnv(toolPathVariable, toolPath)
 
             const gitVersionFixture = createGitVersionFixture({
@@ -188,7 +178,7 @@ describe('GitVersion Runner', () => {
             expect(result).toEqual(gitVersionFixture.expected)
         })
 
-        it.sequential('git version output is malformed, extractor should return null', () => {
+        it('git version output is malformed, extractor should return null', { concurrent: false }, () => {
             setEnv(toolPathVariable, toolPath)
 
             // Example GitVersion logs with an error
@@ -201,7 +191,7 @@ ERROR [25-10-14 19:24:57:67] Output is malformed!
   "BranchName": "test/branch/{with}/brackets",
   "BuildMetaData": 2840,
   "CommitDate": "2025-10-14",
-  "CommitsSinceVersionSource": 2840,
+  "CommitCountSourceDistance": 2840,
   "EscapedBranchName": "test-branch--with--brackets",
   "FullBuildMetaData": "2840.Branch.test-branch--with--brackets.Sha.c87a775d03b610759891de381b93211f0dc6eac2",
   "FullSemVer": "0.1.0-test-branch--with--brackets.1+2840",
@@ -210,11 +200,11 @@ ERROR [25-10-14 19:24:57:67] Output is malformed!
   "MajorMinorPatch": "0.1.0",
   "Minor": 1,
   "Patch": 0,
-  "PreReleaseLabel": "test-branch--with--brackets",
-  "PreReleaseLabelWithDash": "-test-branch--with--brackets",
+  "PreReleaseLabelName": "test-branch--with--brackets",
+  "PreReleaseLabelNameWithDash": "-test-branch--with--brackets",
   "PreReleaseNumber": 1,
-  "PreReleaseTag": "test-branch--with--brackets.1",
-  "PreReleaseTagWithDash": "-test-branch--with--brackets.1",
+  "PreReleaseLabel": "test-branch--with--brackets.1",
+  "PreReleaseLabelWithDash": "-test-branch--with--brackets.1",
   "SemVer": "0.1.0-test-branch--with--brackets.1",
   "Sha": "c87a775d03b610759891de381b93211f0dc6eac2",
   "ShortSha": "c87a775",
@@ -228,7 +218,7 @@ ERROR [25-10-14 19:24:57:67] Output is malformed!
             expect(result).toBeNull()
         })
 
-        it.sequential('processGitVersionOutput returns non-zero result with stdout snippet when output is not valid JSON', async () => {
+        it('processGitVersionOutput returns non-zero result with stdout snippet when output is not valid JSON', { concurrent: false }, async () => {
             setEnv(toolPathVariable, toolPath)
 
             const stdout = 'INFO line 1\nINFO line 2\nERROR Something went wrong'
@@ -239,7 +229,7 @@ ERROR [25-10-14 19:24:57:67] Output is malformed!
             expect(result.stderr).toContain('ERROR Something went wrong')
         })
 
-        it.sequential('processGitVersionOutput truncates long stdout and notes total line count in error message', async () => {
+        it('processGitVersionOutput truncates long stdout and notes total line count in error message', { concurrent: false }, async () => {
             setEnv(toolPathVariable, toolPath)
 
             const lines = Array.from({ length: 30 }, (_, i) => `INFO line ${i + 1}`)
@@ -253,7 +243,7 @@ ERROR [25-10-14 19:24:57:67] Output is malformed!
             expect(result.stderr).toContain('INFO line 11')
         })
 
-        it.sequential('processGitVersionOutput uses fallback message when stdout is empty', async () => {
+        it('processGitVersionOutput uses fallback message when stdout is empty', { concurrent: false }, async () => {
             setEnv(toolPathVariable, toolPath)
 
             const result = await runner['processGitVersionOutput']({ code: 0, stdout: '' })
@@ -267,11 +257,11 @@ ERROR [25-10-14 19:24:57:67] Output is malformed!
         testOnAgent(new LocalBuildAgent())
     })
 
-    describe.skipIf(isGitHubActionsAgent()).sequential('GitHub Actions Agent', () => {
+    describe.skipIf(isGitHubActionsAgent())('GitHub Actions Agent', { concurrent: false }, () => {
         testOnAgent(new GitHubActionsAgent())
     })
 
-    describe.skipIf(isAzurePipelinesAgent()).sequential('Azure Pipelines Agent', () => {
+    describe.skipIf(isAzurePipelinesAgent())('Azure Pipelines Agent', { concurrent: false }, () => {
         testOnAgent(new AzurePipelinesAgent())
     })
 })
@@ -306,7 +296,7 @@ function createGitVersionFixture(params: {
         BranchName: branchName,
         BuildMetaData: buildMetaData,
         CommitDate: commitDate,
-        CommitsSinceVersionSource: buildMetaData,
+        CommitCountSourceDistance: buildMetaData,
         VersionSourceSemVer: '1.2.3',
         VersionSourceDistance: buildMetaData,
         VersionSourceIncrement: 'Patch',
@@ -318,11 +308,11 @@ function createGitVersionFixture(params: {
         MajorMinorPatch: fullSemVer.split('-')[0],
         Minor: 2,
         Patch: 3,
-        PreReleaseLabel: escapedBranchName,
-        PreReleaseLabelWithDash: `-${escapedBranchName}`,
+        PreReleaseLabelName: escapedBranchName,
+        PreReleaseLabelNameWithDash: `-${escapedBranchName}`,
         PreReleaseNumber: 1,
-        PreReleaseTag: `${escapedBranchName}.1`,
-        PreReleaseTagWithDash: `-${escapedBranchName}.1`,
+        PreReleaseLabel: `${escapedBranchName}.1`,
+        PreReleaseLabelWithDash: `-${escapedBranchName}.1`,
         SemVer: fullSemVer.split('+')[0],
         Sha: sha,
         ShortSha: sha.substring(0, 7),
@@ -343,3 +333,20 @@ function createGitVersionFixture(params: {
 
     return { log, expected: jsonObj }
 }
+
+it('preserves successful tool diagnostics when output parsing fails', async () => {
+    const agent = { info: vi.fn(), debug: vi.fn(), error: vi.fn(), setVariable: vi.fn(), setSucceeded: vi.fn(), setFailed: vi.fn() }
+    vi.spyOn(GitVersionTool.prototype, 'executeJson').mockResolvedValue({
+        code: 0,
+        stderr: 'INFO version calculation details',
+        outputFile: 'variables.json'
+    })
+    vi.spyOn(GitVersionTool.prototype, 'readGitVersionOutput').mockRejectedValue(new Error('invalid JSON fixture'))
+    const result = await new Runner(agent as unknown as IBuildAgent).run('execute')
+    expect(result.code).toBe(-1)
+    expect(result.stderr).toContain('INFO version calculation details')
+    expect(result.stderr).toContain('Failed to read or parse GitVersion variables file: invalid JSON fixture')
+    expect(agent.error).toHaveBeenCalledWith(result.stderr)
+    expect(agent.setFailed).toHaveBeenCalledWith(result.stderr, true)
+    expect(agent.setSucceeded).not.toHaveBeenCalled()
+})

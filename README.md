@@ -22,7 +22,7 @@ Examples for usage of **GitVersion Execute**:
 
 1. **Linux** - Recommended to build and run
 2. **Node.js** - Latest LTS version recommended
-3. **.NET SDK** - Version 8.0 or later required for GitVersion
+3. **.NET SDK** - Version 10.0 or later required for GitVersion 7 with Actions v5
 4. **Git** - Latest version recommended
 
 ### Generated Output
