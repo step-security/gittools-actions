@@ -13,14 +13,14 @@ steps:
       fetch-depth: 0
 
   - name: Install GitVersion
-    uses: step-security/gittools-actions/gitversion/setup@v4
+    uses: step-security/gittools-actions/gitversion/setup@v5
     with:
-      versionSpec: '6.8.x'
+      versionSpec: '7.0.x'
 ```
 
 These steps are omitted from the examples for brevity.
 
-> The examples use version _v4_ of the GitVersion Execute action (major version tag).  It is recommended to use the latest released version in your own workflows.
+> These examples require GitTools Actions v5 with GitVersion 7.0.x. Use Actions v4 with GitVersion 6.
 
 ## Inputs
 
@@ -50,8 +50,8 @@ configFilePath:
 overrideConfig:
   description: |
     Optional override for the configuration file. This should be newline-separated key-value pairs, e.g.:
-    semantic-version-format=Loose
-    next-version=4.7.0
+    calculation.semantic-version-format=Loose
+    calculation.next-version=4.7.0
   required: false
   default: ''
 updateAssemblyInfo:
@@ -80,41 +80,46 @@ verbosity:
 
 The Execute GitVersion action creates the following outputs:
 
-- major
-- minor
-- patch
-- preReleaseTag
-- preReleaseTagWithDash
-- preReleaseLabel
-- preReleaseNumber
-- weightedPreReleaseNumber
-- buildMetaData
-- buildMetaDataPadded (removed in 6.0.0)
-- fullBuildMetaData
-- majorMinorPatch
-- semVer
-- legacySemVer (removed in 6.0.0)
-- legacySemVerPadded (removed in 6.0.0)
-- assemblySemVer
 - assemblySemFileVer
+- assemblySemVer
+- branchName
+- buildMetaData
+- commitCountSourceDistance
+- commitCountSourceSha
+- commitDate
+- customVersion
+- escapedBranchName
+- fullBuildMetaData
 - fullSemVer
 - informationalVersion
-- branchName
-- escapedBranchName (since 5.2.0)
+- major
+- majorMinorPatch
+- minor
+- patch
+- preReleaseLabel
+- preReleaseLabelName
+- preReleaseLabelNameWithDash
+- preReleaseLabelWithDash
+- preReleaseNumber
+- semVer
+- semVerSourceIncrement
+- semVerSourceSemVer
+- semVerSourceSha
 - sha
 - shortSha
-- nuGetVersionV2 (removed in 6.0.0)
-- nuGetVersion (removed in 6.0.0)
-- nuGetPreReleaseTagV2 (removed in 6.0.0)
-- nuGetPreReleaseTag (removed in 6.0.0)
+- uncommittedChanges
+- versionSourceDistance
+- versionSourceIncrement
+- versionSourceSemVer
 - versionSourceSha
-- commitsSinceVersionSource (deprecated in 6.6.0, use versionSourceDistance instead; will be removed in v7.0.0)
-- commitsSinceVersionSourcePadded (since 5.2.0, removed in 6.0.0)
-- versionSourceSemVer (since 6.6.0)
-- versionSourceDistance (since 6.6.0)
-- versionSourceIncrement (since 6.6.0)
-- uncommittedChanges (since 5.5.0)
-- commitDate
+- weightedPreReleaseNumber
+
+GitVersion 7 uses `preReleaseLabel` for the full label, for example `beta.99`,
+and `preReleaseLabelName` for its name, for example `beta`. Numeric zero is
+preserved; nullable source values are exported as empty strings. The removed
+`commitsSinceVersionSource` output is replaced by `versionSourceDistance`.
+Both camel-case and `GitVersion_`-prefixed output and environment names remain
+available. See [the v5 migration guide](../../../migration-v5.md).
 
 ---
 
@@ -127,11 +132,11 @@ The Execute GitVersion action creates the following outputs:
 
 ```yaml
 steps:
-  # step-security/gittools-actions/gitversion/setup@v4 action omitted for brevity.
+  # step-security/gittools-actions/gitversion/setup@v5 action omitted for brevity.
 
   - name: Determine Version
     id: version_step # step id used as a reference for output values
-    uses: step-security/gittools-actions/gitversion/execute@v4
+    uses: step-security/gittools-actions/gitversion/execute@v5
 ```
 
 </details>
@@ -145,18 +150,19 @@ steps:
 steps:
   - name: Determine Version
     id: version_step # step id used as reference for output values
-    uses: step-security/gittools-actions/gitversion/execute@v4
+    uses: step-security/gittools-actions/gitversion/execute@v5
 ```
 
 Example contents of **GitVersion.yml**:
 
 ```yaml
-mode: ContinuousDelivery
-branches:
-  master:
-    regex: ^latest$
-  pull-request:
-    tag: pr
+calculation:
+  mode: ContinuousDelivery
+  branches:
+    main:
+      regex: ^latest$
+    pull-request:
+      label: pr
 ```
 
 </details>
@@ -168,11 +174,11 @@ branches:
 
 ```yaml
 steps:
-  # step-security/gittools-actions/gitversion/setup@v4 action omitted for brevity.
+  # step-security/gittools-actions/gitversion/setup@v5 action omitted for brevity.
 
   - name: Determine Version
     id: version_step # step id used as a reference for output values
-    uses: step-security/gittools-actions/gitversion/execute@v4
+    uses: step-security/gittools-actions/gitversion/execute@v5
     with:
       configFilePath: VersionConfig.yml
 ```
@@ -186,11 +192,11 @@ steps:
 
 ```yaml
 steps:
-  # step-security/gittools-actions/gitversion/setup@v4 action omitted for brevity.
+  # step-security/gittools-actions/gitversion/setup@v5 action omitted for brevity.
 
   - name: Determine Version
     id: version_step # step id used as a reference for output values
-    uses: step-security/gittools-actions/gitversion/execute@v4
+    uses: step-security/gittools-actions/gitversion/execute@v5
     with:
       disableCache: true
       disableNormalization: true
@@ -205,10 +211,10 @@ steps:
 
 ```yaml
 steps:
-  # step-security/gittools-actions/gitversion/setup@v4 action omitted for brevity.
+  # step-security/gittools-actions/gitversion/setup@v5 action omitted for brevity.
 
   - name: Determine Version
-    uses: step-security/gittools-actions/gitversion/execute@v4
+    uses: step-security/gittools-actions/gitversion/execute@v5
     with:
       updateAssemblyInfo: true
 ```
@@ -222,15 +228,15 @@ steps:
 
 ```yaml
 steps:
-  # step-security/gittools-actions/gitversion/setup@v4 action omitted for brevity.
+  # step-security/gittools-actions/gitversion/setup@v5 action omitted for brevity.
 
   - name: Determine Version
     id: version_step # step id used as a reference for output values
-    uses: step-security/gittools-actions/gitversion/execute@v4
+    uses: step-security/gittools-actions/gitversion/execute@v5
     with:
       overrideConfig: |
-        semantic-version-format=Loose
-        next-version=4.7.0
+        calculation.semantic-version-format=Loose
+        calculation.next-version=4.7.0
 ```
 
 </details>
@@ -242,11 +248,11 @@ steps:
 
 ```yaml
 steps:
-  # step-security/gittools-actions/gitversion/setup@v4 action omitted for brevity.
+  # step-security/gittools-actions/gitversion/setup@v5 action omitted for brevity.
 
   - name: Determine Version
     id: version_step # step id used as a reference for output values
-    uses: step-security/gittools-actions/gitversion/execute@v4
+    uses: step-security/gittools-actions/gitversion/execute@v5
     with:
       updateProjectFiles: true
 ```
@@ -260,11 +266,11 @@ steps:
 
 ```yaml
 steps:
-  # step-security/gittools-actions/gitversion/setup@v4 action omitted for brevity.
+  # step-security/gittools-actions/gitversion/setup@v5 action omitted for brevity.
 
   - name: Determine Version
     id: version_step # step id used as a reference for output values
-    uses: step-security/gittools-actions/gitversion/execute@v4
+    uses: step-security/gittools-actions/gitversion/execute@v5
     with:
       updateWixVersionFile: true
 ```
@@ -278,11 +284,11 @@ steps:
 
 ```yaml
 steps:
-  # step-security/gittools-actions/gitversion/setup@v4 action omitted for brevity.
+  # step-security/gittools-actions/gitversion/setup@v5 action omitted for brevity.
 
   - name: Determine Version
     id: version_step # step id used as a reference for output values
-    uses: step-security/gittools-actions/gitversion/execute@v4
+    uses: step-security/gittools-actions/gitversion/execute@v5
     with:
       verbosity: 'minimal'
 ```
@@ -303,7 +309,7 @@ The action also creates environment variables of the form `${{ env.<outputName> 
 
 ```yaml
 jobs:
-  GitVersion_v6_same_job:
+  GitVersion_v7_same_job:
     name: GitVersion v6 (same job)
     runs-on: ubuntu-24.04
     steps:
@@ -313,13 +319,13 @@ jobs:
           fetch-depth: 0
 
       - name: Install GitVersion
-        uses: step-security/gittools-actions/gitversion/setup@v4
+        uses: step-security/gittools-actions/gitversion/setup@v5
         with:
-          versionSpec: '6.8.x'
+          versionSpec: '7.0.x'
 
       - name: Determine Version
         id: version_step # step id used as a reference for output values
-        uses: step-security/gittools-actions/gitversion/execute@v4
+        uses: step-security/gittools-actions/gitversion/execute@v5
 
       - run: |
           echo "FullSemVer (env.fullSemVer)            : ${{ env.fullSemVer }}"
@@ -387,7 +393,7 @@ jobs:
 
 ```yaml
 jobs:
-  GitVersion_v6_cross_job:
+  GitVersion_v7_cross_job:
     name: GitVersion v6 (cross job)
     runs-on: ubuntu-24.04
     outputs:
@@ -403,21 +409,21 @@ jobs:
           fetch-depth: 0
 
       - name: Install GitVersion
-        uses: step-security/gittools-actions/gitversion/setup@v4
+        uses: step-security/gittools-actions/gitversion/setup@v5
         with:
-          versionSpec: '6.8.x'
+          versionSpec: '7.0.x'
 
       - name: Determine Version
         id: version_step # step id used as a reference for output values
-        uses: step-security/gittools-actions/gitversion/execute@v4
+        uses: step-security/gittools-actions/gitversion/execute@v5
 
-  GitVersion_v6_cross_job_consumer_without_prefix:
+  GitVersion_v7_cross_job_consumer_without_prefix:
     name: GitVersion v6 (cross job consumer) - without prefix
-    needs: GitVersion_v6_cross_job
+    needs: GitVersion_v7_cross_job
     runs-on: ubuntu-24.04
-    if: contains(needs.GitVersion_v6_cross_job.outputs['branchName'], 'main')
+    if: contains(needs.GitVersion_v7_cross_job.outputs['branchName'], 'main')
     env:
-      myvar_fullSemVer: ${{ needs.GitVersion_v6_cross_job.outputs.fullSemVer }}
+      myvar_fullSemVer: ${{ needs.GitVersion_v7_cross_job.outputs.fullSemVer }}
     steps:
       - run: |
           echo "FullSemVer (env:myvar_fullSemVer)   : $env:myvar_fullSemVer"
@@ -429,7 +435,7 @@ jobs:
         name: Use local env mapped from output (pwsh - outputs without prefix)
         shell: pwsh
         env:
-          localvar_fullSemVer: ${{ needs.GitVersion_v6_cross_job.outputs.fullSemVer }}
+          localvar_fullSemVer: ${{ needs.GitVersion_v7_cross_job.outputs.fullSemVer }}
 
       - run: |
           echo "FullSemVer (env:localvar_fullSemVer)   : $env:localvar_fullSemVer"
@@ -439,7 +445,7 @@ jobs:
           localvar_fullSemVer: ${{ env.myvar_fullSemVer }}
 
       - run: |
-          echo "FullSemVer (needs.GitVersion_v6_cross_job.outputs.fullSemVer) : ${{ needs.GitVersion_v6_cross_job.outputs.fullSemVer }}"
+          echo "FullSemVer (needs.GitVersion_v7_cross_job.outputs.fullSemVer) : ${{ needs.GitVersion_v7_cross_job.outputs.fullSemVer }}"
         name: Use direct output from previous job (pwsh - outputs without prefix)
         shell: pwsh
 
@@ -453,7 +459,7 @@ jobs:
         name: Use local env mapped from output (bash - outputs without prefix)
         shell: bash
         env:
-          localvar_fullSemVer: ${{ needs.GitVersion_v6_cross_job.outputs.fullSemVer }}
+          localvar_fullSemVer: ${{ needs.GitVersion_v7_cross_job.outputs.fullSemVer }}
 
       - run: |
           echo "FullSemVer (localvar_fullSemVer)   : $localvar_fullSemVer"
@@ -463,17 +469,17 @@ jobs:
           localvar_fullSemVer: ${{ env.myvar_fullSemVer }}
 
       - run: |
-          echo "FullSemVer (needs.GitVersion_v6_cross_job.outputs.fullSemVer) : ${{ needs.GitVersion_v6_cross_job.outputs.fullSemVer }}"
+          echo "FullSemVer (needs.GitVersion_v7_cross_job.outputs.fullSemVer) : ${{ needs.GitVersion_v7_cross_job.outputs.fullSemVer }}"
         name: Use direct output from previous job (bash - outputs without prefix)
         shell: bash
 
-  GitVersion_v6_cross_job_consumer_with_prefix:
+  GitVersion_v7_cross_job_consumer_with_prefix:
     name: GitVersion v6 (cross job consumer) - with prefix
-    needs: GitVersion_v6_cross_job
+    needs: GitVersion_v7_cross_job
     runs-on: ubuntu-24.04
-    if: contains(needs.GitVersion_v6_cross_job.outputs['GitVersion_BranchName'], 'main')
+    if: contains(needs.GitVersion_v7_cross_job.outputs['GitVersion_BranchName'], 'main')
     env:
-      myvar_GitVersion_FullSemVer: ${{ needs.GitVersion_v6_cross_job.outputs.GitVersion_FullSemVer }}
+      myvar_GitVersion_FullSemVer: ${{ needs.GitVersion_v7_cross_job.outputs.GitVersion_FullSemVer }}
     steps:
       - run: |
           echo "FullSemVer (env:myvar_GitVersion_FullSemVer)   : $env:myvar_GitVersion_FullSemVer"
@@ -485,7 +491,7 @@ jobs:
         name: Use local env mapped from output (pwsh - outputs without prefix)
         shell: pwsh
         env:
-          localvar_fullSemVer: ${{ needs.GitVersion_v6_cross_job.outputs.GitVersion_FullSemVer }}
+          localvar_fullSemVer: ${{ needs.GitVersion_v7_cross_job.outputs.GitVersion_FullSemVer }}
 
       - run: |
           echo "FullSemVer (env:localvar_fullSemVer)   : $env:localvar_fullSemVer"
@@ -495,7 +501,7 @@ jobs:
           localvar_fullSemVer: ${{ env.myvar_GitVersion_FullSemVer }}
 
       - run: |
-          echo "FullSemVer (needs.GitVersion_v6_cross_job.outputs.GitVersion_FullSemVer) : ${{ needs.GitVersion_v6_cross_job.outputs.GitVersion_FullSemVer }}"
+          echo "FullSemVer (needs.GitVersion_v7_cross_job.outputs.GitVersion_FullSemVer) : ${{ needs.GitVersion_v7_cross_job.outputs.GitVersion_FullSemVer }}"
         name: Use direct output from previous job (pwsh - outputs without prefix)
         shell: pwsh
 
@@ -510,7 +516,7 @@ jobs:
         name: Use local env mapped from output (bash - outputs without prefix)
         shell: bash
         env:
-          localvar_fullSemVer: ${{ needs.GitVersion_v6_cross_job.outputs.GitVersion_FullSemVer }}
+          localvar_fullSemVer: ${{ needs.GitVersion_v7_cross_job.outputs.GitVersion_FullSemVer }}
 
       - run: |
           echo "FullSemVer (localvar_fullSemVer)   : $localvar_fullSemVer"
@@ -520,7 +526,7 @@ jobs:
           localvar_fullSemVer: ${{ env.myvar_GitVersion_FullSemVer }}
 
       - run: |
-          echo "FullSemVer (needs.GitVersion_v6_cross_job.outputs.GitVersion_FullSemVer) : ${{ needs.GitVersion_v6_cross_job.outputs.GitVersion_FullSemVer }}"
+          echo "FullSemVer (needs.GitVersion_v7_cross_job.outputs.GitVersion_FullSemVer) : ${{ needs.GitVersion_v7_cross_job.outputs.GitVersion_FullSemVer }}"
         name: Use direct output from previous job (bash - outputs without prefix)
         shell: bash
 ```

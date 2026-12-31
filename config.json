@@ -5,8 +5,8 @@
   "action_type": "node",
   "upstream": {
     "repository": "GitTools/actions",
-    "synced_tag": "v4.7.0",
-    "synced_commit": "7417b1089e2c7de93510f1901d656ddf60bb024f",
+    "synced_tag": "v5.0.0",
+    "synced_commit": "389fe43e6b0189b98c40c43553070ac029304635",
     "archived": false
   }
 }

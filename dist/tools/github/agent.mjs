@@ -1,10 +1,8 @@
-import { createRequire } from "node:module";
-createRequire(import.meta.url);
 import * as os from "node:os";
 import process$1 from "node:process";
-import { BuildAgentBase } from "../libs/agents.mjs";
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
+import { BuildAgentBase } from "../libs/agents.mjs";
 // src/agents/github/command.ts
 var CMD_STRING = "::";
 /**
