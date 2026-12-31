@@ -1,5 +1,4 @@
-import { createRequire, createRequire } from "node:module";
-createRequire(import.meta.url);
+import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as process$1 from "node:process";
 import { randomUUID } from "node:crypto";

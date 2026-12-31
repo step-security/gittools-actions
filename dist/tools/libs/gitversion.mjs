@@ -1,5 +1,3 @@
-import { createRequire } from "node:module";
-createRequire(import.meta.url);
 import * as path from "node:path";
 import * as fs from "node:fs/promises";
 import * as crypto from "node:crypto";

@@ -1,8 +1,7 @@
-import { createRequire, createRequire as __createRequire } from "node:module";
-createRequire(import.meta.url);
 import { __commonJSMin, __exportAll, __toESM } from "./rolldown-runtime.mjs";
 import fs from "node:fs";
 import { parseArgs } from "node:util";
+import { createRequire as __createRequire } from "node:module";
 function __require() {
 	const require = __createRequire(import.meta.url);
 	__require = () => require;

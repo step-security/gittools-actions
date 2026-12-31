@@ -1,5 +1,4 @@
-import { createRequire, createRequire } from "node:module";
-createRequire(import.meta.url);
+import { createRequire } from "node:module";
 // \0rolldown/runtime.js
 var __create = Object.create;
 var __defProp = Object.defineProperty;
